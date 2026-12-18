@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secret Santa, Sorted</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { max-width: 680px; margin: 40px auto; padding: 0 16px; background: #0f172a; color: #f8fafc; }
+    .card { background: #1e293b; padding: 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #334155; }
+    h1 { margin-top: 0; color: #38bdf8; }
+    h2 { margin-top: 0; font-size: 1.15rem; }
+    label { display: block; margin: 10px 0 4px; font-size: 0.9rem; color: #cbd5e1; }
+    input, textarea, button { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #475569; font-size: 0.95rem; }
+    input, textarea { background: #0f172a; color: #f8fafc; }
+    button { margin-top: 12px; background: #0284c7; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button:hover { background: #0369a1; }
+    button.danger { background: #dc2626; width: auto; margin: 0; padding: 6px 12px; font-size: 0.85rem; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #334155; }
+    .row:last-child { border-bottom: none; }
+    .link { color: #38bdf8; text-decoration: none; font-size: 0.9rem; word-break: break-all; }
+    .status { margin-top: 12px; padding: 10px; border-radius: 8px; background: #0f172a; color: #86efac; font-size: 0.9rem; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h1>Secret Santa, Sorted</h1>
+
+  <div id="create-view" class="card">
+    <h2>1. Create Group</h2>
+    <label>Group Name</label>
+    <input id="group-name" value="Winter Squad" />
+    <label>Budget</label>
+    <input id="budget" value="₹800" />
+    <label>Participants (one per line: Name | Wishlist)</label>
+    <textarea id="participants" rows="5">Alice | Coffee mug
+Bob | Hoodie
+Priya | Book
+Karan | Headphones
+Neha | Scented candle</textarea>
+    <label>Exclusions (one per line: A,B)</label>
+    <textarea id="exclusions" rows="2">Alice,Bob
+Bob,Alice</textarea>
+    <button onclick="createGroup()">Create Group</button>
+    <div id="create-status" class="status hidden"></div>
+  </div>
+
+  <div id="organizer-view" class="card hidden">
+    <h2>2. Organizer View (Zero-Knowledge)</h2>
+    <p style="font-size:0.9rem;color:#cbd5e1;">Group ID: <strong id="gid"></strong></p>
+    <button id="draw-btn" onclick="runDraw()">Run Constraint-Solver Draw</button>
+    <div id="org-status" class="status hidden"></div>
+    <div id="links-list" style="margin-top:16px;"></div>
+  </div>
+
+  <div id="match-view" class="card hidden">
+    <h2>Your Private Match</h2>
+    <div id="match-content">Loading...</div>
+    <button onclick="window.location.href=window.location.pathname">Back to Home</button>
+  </div>
+
+  <script>
+    const API_BASE = "https://fsosrpyen8.execute-api.ap-southeast-2.amazonaws.com/default";
+    let currentGroupId = null;
+
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("token");
+    if (token) {
+      document.getElementById("create-view").classList.add("hidden");
+      document.getElementById("match-view").classList.remove("hidden");
+      loadMatch(token);
+    }
+
+    async function createGroup() {
+      const name = document.getElementById("group-name").value.trim();
+      const budget = document.getElementById("budget").value.trim();
+      const participants = document.getElementById("participants").value
+        .split("\n").map(l => l.trim()).filter(Boolean)
+        .map(l => {
+          const [pName, wishlist = ""] = l.split("|").map(s => s.trim());
+          return { name: pName, wishlist };
+        });
+      const exclusions = document.getElementById("exclusions").value
+        .split("\n").map(l => l.trim()).filter(Boolean)
+        .map(l => l.split(",").map(s => s.trim()));
+
+      const res = await fetch(`${API_BASE}/groups`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, budget, participants, exclusions }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showStatus("create-status", data.error || "Error creating group");
+        return;
+      }
+
+      currentGroupId = data.group_id;
+      document.getElementById("gid").textContent = currentGroupId;
+      document.getElementById("create-view").classList.add("hidden");
+      document.getElementById("organizer-view").classList.remove("hidden");
+
+      const list = document.getElementById("links-list");
+      list.innerHTML = "";
+      data.links.forEach(item => {
+        const url = `${window.location.origin}${window.location.pathname}?token=${item.token}`;
+        const row = document.createElement("div");
+        row.className = "row";
+        row.id = `row-${item.name}`;
+        row.innerHTML = `
+          <div>
+            <strong>${item.name}</strong><br />
+            <a class="link" href="${url}" target="_blank">Open private link</a>
+          </div>
+          <button class="danger" onclick="simulateDropout('${item.name}')">Drop Out</button>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    async function runDraw() {
+      const res = await fetch(`${API_BASE}/groups/${currentGroupId}/draw`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        showStatus("org-status", data.error || "Draw failed");
+        return;
+      }
+      showStatus("org-status", `Draw complete! ${data.count} valid assignments saved atomically in DynamoDB.`);
+      document.getElementById("draw-btn").disabled = true;
+    }
+
+    async function simulateDropout(name) {
+      const res = await fetch(`${API_BASE}/groups/${currentGroupId}/dropout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showStatus("org-status", data.error || "Dropout repair failed");
+        return;
+      }
+      document.getElementById(`row-${name}`).remove();
+      showStatus("org-status", `${name} dropped out! Repaired via ${data.repair_mode} — only ${data.reassigned_count} assignment(s) changed.`);
+    }
+
+    async function loadMatch(t) {
+      const res = await fetch(`${API_BASE}/match/${t}`);
+      const data = await res.json();
+      const box = document.getElementById("match-content");
+      if (!res.ok) {
+        box.innerHTML = `<p>${data.error || "Invalid link"}</p>`;
+        return;
+      }
+      if (!data.match) {
+        box.innerHTML = `<p>Hi <strong>${data.giver}</strong>, the draw for <strong>${data.group}</strong> hasn't run yet.</p>`;
+        return;
+      }
+      box.innerHTML = `
+        <p>Hi <strong>${data.giver}</strong>!</p>
+        <p>You are buying a gift for: <strong style="font-size:1.3rem;color:#38bdf8;">${data.match}</strong></p>
+        <p>Budget: <strong>${data.budget}</strong></p>
+        <p>Wishlist: <strong>${data.wishlist || "Surprise them!"}</strong></p>
+      `;
+    }
+
+    function showStatus(id, msg) {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+  </script>
+</body>
+</html>
