@@ -11,8 +11,8 @@ A serverless Secret Santa web app built on AWS for Winter Hacks 2026 (WeMakeDevs
 
 1. **Create a group** with a budget, participant names + wishlists, and optional exclusions (e.g., `Alice,Bob`).
 2. **Run the draw** to generate a valid single cycle respecting all exclusions.
-3. **Share private links** — each person gets a unique token URL (`?token=...`) that only shows their own match and wishlist.
-4. **Handle dropouts cleanly** — if someone leaves after the draw, the backend repairs the cycle with either a direct `giver -> receiver` stitch or a 2-swap so at most 1–2 assignments change.
+3. **Share private links**- each person gets a unique token URL (`?token=...`) that only shows their own match and wishlist.
+4. **Handle dropouts cleanly** - if someone leaves after the draw, the backend repairs the cycle with either a direct `giver -> receiver` stitch or a 2-swap so at most 1–2 assignments change.
 
 ---
 
@@ -27,10 +27,10 @@ A serverless Secret Santa web app built on AWS for Winter Hacks 2026 (WeMakeDevs
 
 Everything for a group shares the same Partition Key (`GROUP#<id>`) so reads don't require joins, while separate Sort Keys allow atomic updates via `TransactWriteItems`:
 
-- `PK = GROUP#<id>`, `SK = META` — group name, budget, status
-- `PK = GROUP#<id>`, `SK = USER#<name>` — participant wishlist
-- `PK = GROUP#<id>`, `SK = ASSIGN#<giver>` — assigned receiver
-- `PK = TOKEN#<sha256_hash>`, `SK = LOOKUP` — maps a secret token directly to `group_id` and `user` without storing raw tokens or scanning the table
+- `PK = GROUP#<id>`, `SK = META` - group name, budget, status
+- `PK = GROUP#<id>`, `SK = USER#<name>` - participant wishlist
+- `PK = GROUP#<id>`, `SK = ASSIGN#<giver>` - assigned receiver
+- `PK = TOKEN#<sha256_hash>`, `SK = LOOKUP` - maps a secret token directly to `group_id` and `user` without storing raw tokens or scanning the table
 
 ---
 
@@ -46,3 +46,12 @@ Base URL: `https://fsosrpyen8.execute-api.ap-southeast-2.amazonaws.com/default`
 ---
 
 ## Project Structure
+
+winter-hacks-aws/
+├── backend/
+│   ├── lambda_function.py   # API routes, DynamoDB reads/writes, token hashing
+│   └── solver.py            # Draw generator & minimal-perturbation dropout repair
+├── frontend/
+│   ├── index.html           # Single-page UI
+│   └── package.json         # Build script to copy index.html into dist/ for Amplify
+└── README.md
