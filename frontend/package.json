@@ -2,6 +2,6 @@
   "name": "secret-santa-frontend",
   "version": "1.0.0",
   "scripts": {
-    "build": "echo Static site ready"
+    "build": "mkdir -p dist && cp index.html dist/"
   }
 }
