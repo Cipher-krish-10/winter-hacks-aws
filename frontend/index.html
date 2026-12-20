@@ -124,14 +124,16 @@
     <label>Budget</label>
     <input id="budget" value="₹800" />
     <label>Gift givers (one per line: Name | Wishlist)</label>
-    <textarea id="participants" rows="5">Alice | Coffee mug
-Bob | Hoodie
-Priya | Book
-Karan | Headphones
-Neha | Scented candle</textarea>
+    <textarea id="participants" rows="7">Anisha | Coffee mug
+  Yash | Hoodie
+  Adya | Book
+  Sourav | Headphones
+  Khushi | Scented candle
+  Ayan | Board game
+  Yashika | Sketchbook</textarea>
     <label>Keep these pairs apart (one per line: A,B)</label>
-    <textarea id="exclusions" rows="2">Alice,Bob
-Bob,Alice</textarea>
+    <textarea id="exclusions" rows="2">Anisha,Yash
+  Yash,Anisha</textarea>
     <button onclick="createGroup()">Create Group</button>
     <div id="create-status" class="status hidden"></div>
   </div>
@@ -216,7 +218,7 @@ Bob,Alice</textarea>
         showStatus("org-status", data.error || "Draw failed");
         return;
       }
-      showStatus("org-status", `Draw complete! ${data.count} valid assignments saved atomically in DynamoDB.`);
+      showStatus("org-status", `Draw complete! ${data.count} matches created.`);
       document.getElementById("draw-btn").disabled = true;
     }
 
