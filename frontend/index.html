@@ -5,40 +5,131 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Secret Santa, Sorted</title>
   <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-    body { max-width: 680px; margin: 40px auto; padding: 0 16px; background: #0f172a; color: #f8fafc; }
-    .card { background: #1e293b; padding: 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #334155; }
-    h1 { margin-top: 0; color: #38bdf8; }
-    h2 { margin-top: 0; font-size: 1.15rem; }
-    label { display: block; margin: 10px 0 4px; font-size: 0.9rem; color: #cbd5e1; }
-    input, textarea, button { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #475569; font-size: 0.95rem; }
-    input, textarea { background: #0f172a; color: #f8fafc; }
-    button { margin-top: 12px; background: #0284c7; color: #fff; border: none; font-weight: 600; cursor: pointer; }
-    button:hover { background: #0369a1; }
-    button.danger { background: #dc2626; width: auto; margin: 0; padding: 6px 12px; font-size: 0.85rem; }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #334155; }
-    .row:last-child { border-bottom: none; }
-    .link { color: #38bdf8; text-decoration: none; font-size: 0.9rem; word-break: break-all; }
-    .status { margin-top: 12px; padding: 10px; border-radius: 8px; background: #0f172a; color: #86efac; font-size: 0.9rem; }
+    :root {
+      color-scheme: light;
+      --cranberry: #a52e3b;
+      --cranberry-dark: #842330;
+      --snow: #fff;
+      --frost: #faf3f3;
+      --ink: #20342b;
+      --muted: #52675c;
+      --line: #e7dadd;
+      --success-bg: #e8f4eb;
+      --success-ink: #22563a;
+      font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--frost);
+    }
+    * { box-sizing: border-box; }
+    body {
+      width: min(100% - 32px, 720px);
+      margin: 0 auto;
+      padding: 42px 0 56px;
+      color: var(--ink);
+    }
+    .masthead { margin: 0 0 26px; padding: 0 2px; }
+    .season-note {
+      margin: 0 0 8px;
+      color: var(--cranberry);
+      font-size: 0.78rem;
+      font-weight: 750;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      color: var(--cranberry-dark);
+      font-size: 2rem;
+      line-height: 1.15;
+      text-wrap: balance;
+    }
+    .intro { margin: 10px 0 0; color: var(--muted); line-height: 1.55; }
+    .card {
+      margin-bottom: 18px;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--snow);
+    }
+    h2 { margin: 0 0 18px; color: var(--cranberry-dark); font-size: 1.15rem; }
+    label { display: block; margin: 14px 0 6px; color: var(--ink); font-size: 0.9rem; font-weight: 650; }
+    input, textarea, button {
+      width: 100%;
+      border-radius: 6px;
+      font: inherit;
+      font-size: 0.95rem;
+    }
+    input, textarea {
+      padding: 11px 12px;
+      border: 1px solid #b9cbbf;
+      background: #fbfdfb;
+      color: var(--ink);
+    }
+    textarea { min-height: 94px; resize: vertical; line-height: 1.5; }
+    input:focus, textarea:focus { border-color: var(--cranberry); outline: 3px solid #f1dadd; }
+    button {
+      min-height: 44px;
+      margin-top: 16px;
+      padding: 11px 14px;
+      border: 0;
+      background: var(--cranberry);
+      color: var(--snow);
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 160ms ease, transform 160ms ease;
+    }
+    button:hover { background: var(--cranberry-dark); }
+    button:active { transform: translateY(1px); }
+    button:focus-visible, a:focus-visible { outline: 3px solid #d79b45; outline-offset: 3px; }
+    button:disabled { background: #7a9185; cursor: not-allowed; }
+    button.danger {
+      width: auto;
+      min-height: 36px;
+      margin: 0;
+      padding: 7px 11px;
+      background: #f8e9e9;
+      color: var(--cranberry-dark);
+      font-size: 0.85rem;
+    }
+    button.danger:hover { background: #f1d6d8; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .row:last-child { border-bottom: 0; }
+    .link { color: var(--cranberry-dark); font-size: 0.9rem; font-weight: 650; overflow-wrap: anywhere; }
+    .subtle { color: var(--muted); font-size: 0.9rem; }
+    .status { margin-top: 14px; padding: 12px 14px; border-radius: 6px; background: var(--success-bg); color: var(--success-ink); font-size: 0.9rem; line-height: 1.5; }
+    .match-name { color: var(--cranberry); font-size: 1.3rem; }
     .hidden { display: none; }
+    @media (max-width: 520px) {
+      body { width: min(100% - 24px, 720px); padding-top: 28px; }
+      .card { padding: 19px 16px; }
+      .row { align-items: flex-start; }
+      button.danger { flex-shrink: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body>
-  <h1>Secret Santa, Sorted</h1>
+  <header class="masthead">
+    <p class="season-note">A little holiday magic</p>
+    <h1>Secret Santa, Sorted</h1>
+    <p class="intro">Bring your people together for a thoughtful, no-peeking gift exchange.</p>
+  </header>
 
   <div id="create-view" class="card">
-    <h2>1. Create Group</h2>
+    <h2>Set up your gift exchange</h2>
     <label>Group Name</label>
     <input id="group-name" value="Winter Squad" />
     <label>Budget</label>
     <input id="budget" value="₹800" />
-    <label>Participants (one per line: Name | Wishlist)</label>
+    <label>Gift givers (one per line: Name | Wishlist)</label>
     <textarea id="participants" rows="5">Alice | Coffee mug
 Bob | Hoodie
 Priya | Book
 Karan | Headphones
 Neha | Scented candle</textarea>
-    <label>Exclusions (one per line: A,B)</label>
+    <label>Keep these pairs apart (one per line: A,B)</label>
     <textarea id="exclusions" rows="2">Alice,Bob
 Bob,Alice</textarea>
     <button onclick="createGroup()">Create Group</button>
@@ -46,15 +137,15 @@ Bob,Alice</textarea>
   </div>
 
   <div id="organizer-view" class="card hidden">
-    <h2>2. Organizer View (Zero-Knowledge)</h2>
-    <p style="font-size:0.9rem;color:#cbd5e1;">Group ID: <strong id="gid"></strong></p>
-    <button id="draw-btn" onclick="runDraw()">Run Constraint-Solver Draw</button>
+    <h2>Your holiday exchange</h2>
+    <p class="subtle">Group ID: <strong id="gid"></strong></p>
+    <button id="draw-btn" onclick="runDraw()">Draw Secret Santa matches</button>
     <div id="org-status" class="status hidden"></div>
     <div id="links-list" style="margin-top:16px;"></div>
   </div>
 
   <div id="match-view" class="card hidden">
-    <h2>Your Private Match</h2>
+    <h2>Your Secret Santa match</h2>
     <div id="match-content">Loading...</div>
     <button onclick="window.location.href=window.location.pathname">Back to Home</button>
   </div>
@@ -158,7 +249,7 @@ Bob,Alice</textarea>
       }
       box.innerHTML = `
         <p>Hi <strong>${data.giver}</strong>!</p>
-        <p>You are buying a gift for: <strong style="font-size:1.3rem;color:#38bdf8;">${data.match}</strong></p>
+        <p>You are buying a gift for: <strong class="match-name">${data.match}</strong></p>
         <p>Budget: <strong>${data.budget}</strong></p>
         <p>Wishlist: <strong>${data.wishlist || "Surprise them!"}</strong></p>
       `;
